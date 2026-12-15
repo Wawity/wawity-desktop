@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru" data-theme="wawity">
+<meta charset="utf-8">
+<title>Wawity</title>
+<style>:root{color-scheme:dark;--bg:#080809;--ink:#f7f5f3;--dim:#aaa6a4;--accent:#ff4921;--line:#ffffff21;--panel:#ffffff08;--radius:12px;--pill:50px;--action:var(--ink);--mono:Consolas,monospace;--display:'Inter Tight','Segoe UI Variable Display','Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:15px 'Segoe UI',sans-serif;color:var(--ink);user-select:none}
+button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;padding:0}
+button:focus-visible,input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+button:hover{filter:brightness(1.18)}button:active{transform:scale(.98)}
+[hidden]{display:none!important}
+.shell{height:100vh;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:var(--bg);display:grid;grid-template-columns:49% 51%;grid-template-rows:64px 1fr 68px;position:relative}
+header,footer,.brand,.row,.path,label,.cta{display:flex;align-items:center}
+header,footer{grid-column:1/-1;position:relative;z-index:1;justify-content:space-between;padding:0 36px}
+header{padding-right:16px}header button{width:42px;height:36px;border-radius:9px;font-size:20px;color:var(--dim)}header button:hover{background:var(--line)}#close:hover{background:#bc281e;color:white}
+.brand{font:600 23px var(--display);letter-spacing:-1px;gap:10px}.brand img{width:26px}.brand i{color:var(--accent);font-style:normal}
+#ver{font:12px var(--mono);letter-spacing:0;color:var(--dim);margin:4px 0 0 6px}
+aside{position:relative;display:grid;place-items:center;min-height:0}
+canvas,aside img{position:absolute;pointer-events:none}canvas{width:112%;aspect-ratio:1}aside img{width:20%;filter:drop-shadow(0 6px 20px #0006)}
+#s-un h1:after{content:none}
+main{min-height:0;min-width:0;overflow:auto;padding:8px 60px 8px 36px;display:flex;flex-direction:column;scrollbar-width:thin}
+section{margin:auto 0;flex:none;display:grid;gap:18px;min-width:0;grid-template-columns:100%}
+h1{font:400 49px/1.12 var(--display);letter-spacing:-.055em}h1:after{content:'.';color:var(--accent)}
+p,small{color:var(--dim);line-height:1.5}p{margin-top:-7px}small{display:block;font-size:13px;margin-top:3px}
+.path{border:1px solid var(--line);border-radius:var(--radius);height:54px;padding:0 14px;gap:12px;margin-top:10px;background:var(--panel)}
+.path svg{flex:none;color:var(--dim)}#path{font:13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;user-select:text}#browse{border-left:1px solid var(--line);padding:5px 0 5px 14px;font-size:14px}#browse:hover,#site:hover,.secondary:hover{color:var(--accent)}
+label{position:relative;gap:13px;cursor:pointer;padding:17px 0;border-top:1px solid var(--line)}.options{border-bottom:1px solid var(--line)}input{position:absolute;opacity:0}
+.box{width:20px;height:20px;border-radius:6px;border:1px solid #ffffff60;flex:none;display:grid;place-items:center}input:checked+.box{background:var(--action);border-color:transparent}input:checked+.box:after{content:'';width:9px;height:5px;border:solid var(--bg);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.cta{justify-content:center;gap:16px;font:600 16px var(--display);height:54px;color:var(--bg);background:var(--action);border-radius:var(--pill);margin-top:9px}.cta:hover{filter:brightness(.91)}.cta:after{content:'→';font:24px 'Segoe UI Symbol';transition:translate .2s}.cta:hover:after{translate:5px}.danger{--action:#ffac9d}.danger:after{display:none}
+.secondary,#site{color:var(--dim);font-size:14px}.row{gap:5px}.row button{border-radius:var(--pill);background:var(--panel);padding:10px;flex:1;font-size:14px}.row [aria-pressed=true]{background:var(--action);color:var(--bg)}
+#pct{font:400 88px/1 var(--display);letter-spacing:-.06em}.bar{height:6px;background:var(--line);border-radius:var(--pill);overflow:hidden}#fill{height:100%;width:0;background:var(--accent);transition:width .23s}#file{height:20px;font:12px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#failmsg{user-select:text;overflow-wrap:anywhere;color:#ffb5a9}
+footer{justify-content:flex-end;color:var(--dim);font-size:13px}
+.shell:not(.material) #mark{display:none}
+[data-theme=material]{--bg:#17141d;--panel:#322d3d;--ink:#f3ebff;--dim:#c9bfd6;--accent:#d1b6ff;--action:#d1b6ff;--radius:20px}
+.material aside img{filter:brightness(.2)}.material section{background:#24202d;border-radius:40px;padding:28px;gap:14px}.material main{padding-inline:8px 32px}.material h1{font-weight:600;font-size:43px}.material h1:after{content:none}.material label{background:var(--panel);padding:16px;border:0;border-radius:8px}.material label:first-child{border-radius:20px 20px 8px 8px}.material label:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}.material .options{border:0;display:grid;gap:3px}.material .box{border-radius:50%}
+[data-theme=developer]{--bg:#0c0c10;--ink:#f1efff;--accent:#b7a4ff;--action:#b7a4ff;--dim:#aaa6ba;--radius:0;--pill:0}
+.developer aside img{image-rendering:pixelated}.developer h1{font:700 37px/1.15 var(--mono);text-transform:uppercase;letter-spacing:-.05em}.developer h1:after{content:'_'} .developer .box{border-radius:0}.developer .cta,.developer footer,.developer #site,.developer #pct{font-family:var(--mono)}.developer .cta{text-transform:uppercase;justify-content:space-between;padding:0 20px}.developer header,.developer footer{border-block:1px solid var(--line)}.developer .bar{border-radius:0;mask:repeating-linear-gradient(90deg,black 0 8px,transparent 8px 11px)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1;animation:rebuild .68s cubic-bezier(.55,0,.24,1) both}
+@keyframes rebuild{from{clip-path:polygon(0 0,107% 0,107% 25%,103% 25%,103% 46%,110% 46%,110% 70%,102% 70%,102% 100%,0 100%)}to{clip-path:polygon(0 0,-5% 0,-5% 25%,-9% 25%,-9% 46%,-2% 46%,-2% 70%,-10% 70%,-10% 100%,0 100%)}}
+@media(max-height:640px),(max-width:950px){main{padding-inline:18px}.shell{grid-template-columns:40% 60%}section{gap:12px}h1{font-size:37px}}
+@media(max-width:700px){aside,#site{display:none}.shell{grid-template-columns:100%}footer{justify-content:center}}
+</style>
+<body>
+<div class="shell" id="shell">
+ <header id="drag"><div class="brand"><img alt="" draggable="false" id="logo" src="data:image/png;base64,__MARK__"><span>wawity<i>.</i></span><span id="ver"></span></div><div><button id="min" aria-label="Свернуть">−</button><button id="close" aria-label="Закрыть">×</button></div></header>
+ <aside aria-hidden="true"><canvas width="900" height="900"></canvas><img alt="" id="mark"></aside>
+ <main>
+  <section id="s-setup">
+   <h1 id="title">Установка</h1>
+   <p id="setup-existing"><span id="setup-existing-text"></span></p>
+   <div class="row" id="seg-row" hidden><button id="comp-desktop">Приложение</button><button id="comp-cli">CLI</button><button id="comp-both">Оба</button></div>
+   <small id="cli-note" hidden>Команда wawity будет доступна в терминале.</small>
+   <div>Папка установки<div class="path"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7V5q0-1 2-1h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z"/></svg><span id="path"></span><button id="browse">Обзор</button></div></div>
+   <div class="options" id="options">
+    <label id="desktop-row"><input type="checkbox" id="desktop" checked><span class="box"></span>Создать ярлык на рабочем столе</label>
+    <label id="clean-row" hidden><input type="checkbox" id="clean"><span class="box"></span><span>Чистая установка<small>Удалить настройки, серверы и подписки</small></span></label>
+   </div>
+   <button class="cta" id="go">Установить Wawity</button>
+  </section>
+  <section id="s-un" hidden><h1>Удалить Wawity?</h1><p>Установленные компоненты, ярлыки и правила брандмауэра Wawity будут удалены.</p>
+   <label><input type="checkbox" id="purge"><span class="box"></span><span>Удалить все данные<small>Настройки, серверы и подписки</small></span></label>
+   <button class="cta danger" id="ungo">Удалить Wawity</button><button class="secondary" id="uncancel">Отмена</button></section>
+  <section id="s-progress" hidden><h1 id="operation"></h1><div id="pct">0%</div><div class="bar"><div id="fill"></div></div><div id="phase" role="status"></div><div id="file"></div></section>
+  <section id="s-done" hidden><h1>Всё готово</h1><p id="done-cli-note">Wawity установлен на компьютере.</p><button class="cta" id="launch">Запустить Wawity</button><button class="secondary" id="quit">Закрыть</button></section>
+  <section id="s-undone" hidden><h1>Wawity удалён</h1><p>Окно закроется автоматически.</p></section>
+  <section id="s-fail" hidden><h1 id="failure"></h1><p id="failmsg" role="alert"></p><button class="cta" id="retry">Вернуться к настройкам</button><button class="secondary" id="quit2">Закрыть</button></section>
+ </main>
+ <footer><button id="site">wawity.lol ↗</button></footer>
+</div>
+<script>const $=id=>document.getElementById(id);
+const post=(cmd,args={})=>window.ipc?.postMessage(JSON.stringify({cmd,...args}));
+const boot=window.__boot||{dir:'C:\\Program Files\\Wawity',version:'0.5.0'};
+const removing=boot.mode==='uninstall', existing=boot.installed||boot.dataPresent;
+const initial=removing?'un':'setup';
+let dir,components,busy=false;
+$('ver').textContent='v'+boot.version;
+$('mark').src=$('logo').src;
+$('operation').textContent=removing?'Удаление':'Установка';
+$('failure').textContent=removing?'Ошибка удаления':'Ошибка установки';
+$('seg-row').hidden=boot.variant!=='full';
+$('clean-row').hidden=!existing;
+if(boot.installed){$('title').textContent='Переустановка';$('go').textContent='Переустановить Wawity'}
+function describe(){
+ $('setup-existing-text').textContent=existing ? ($('clean').checked?'Настройки, серверы и подписки будут удалены.':'Настройки, серверы и подписки сохранятся.') : (components==='cli'?'Wawity CLI для Windows':'VPN-клиент Wawity для Windows');
+}
+$('clean').onchange=describe;
+const choices=['desktop','cli','both'];
+function select(c){
+ components=c;
+ choices.forEach(id=>$('comp-'+id).setAttribute('aria-pressed',id===c));
+ $('desktop-row').hidden=c==='cli';
+ $('options').hidden=c==='cli'&&!existing;
+ $('cli-note').hidden=c==='desktop';
+ describe();
+}
+choices.forEach(c=>$('comp-'+c).onclick=()=>select(c));
+select(boot.variant==='full'?'both':boot.variant==='cli'?'cli':'desktop');
+function show(page){
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='s-'+page);
+ document.querySelector('main').scrollTop=0;
+ busy=page==='progress';
+}
+window.setDir=d=>{dir=d;$('path').title=$('path').textContent=d};
+setDir(boot.dir);show(initial);
+window.setProgress=(p,label)=>{
+ const pct=Math.max(0,Math.min(100,Math.round(p*100)))+'%';
+ $('pct').textContent=$('fill').style.width=pct;
+ if(label!==$('phase').textContent)clearFiles();
+ $('phase').textContent=label;
+};
+window.setFile=name=>$('file').textContent=name;
+window.clearFiles=()=>setFile('');
+window.installDone=d=>{
+ dir=d||dir;
+ $('launch').textContent=components==='cli'?'Открыть консоль':'Запустить Wawity';
+ if(components!=='desktop')$('done-cli-note').textContent='Команда wawity доступна в новых окнах терминала.';
+ show('done');
+};
+window.uninstallDone=()=>{show('undone');setTimeout(()=>post('close'),2500)};
+window.installFailed=window.uninstallFailed=msg=>{$('failmsg').textContent=msg;show('fail')};
+$('drag').onmousedown=e=>{if(e.button===0&&!e.target.closest('button'))post('drag')};
+for(const id of ['close','quit','quit2','uncancel'])$(id).onclick=()=>post('close');
+$('min').onclick=()=>post('minimize');
+$('site').onclick=()=>post('open_url',{url:'https://wawity.lol'});
+$('browse').onclick=()=>post('browse');
+$('retry').onclick=()=>show(initial);
+$('launch').onclick=()=>post('launch',{dir,cli:components==='cli'});
+$('go').onclick=$('ungo').onclick=()=>{
+ if(busy)return;
+ show('progress');setProgress(.01,'Подготовка');
+ if(removing)post('uninstall',{purge:$('purge').checked});
+ else post('install',{dir,components,desktop:components!=='cli'&&$('desktop').checked,keep:!$('clean').checked});
+};
+
+const ctx=document.querySelector('canvas').getContext('2d');
+const tau=2*Math.PI;
+let index=0;
+function draw(t){
+ if(!ctx)return;
+ ctx.setTransform(1,0,0,1,450,450);ctx.clearRect(-450,-450,900,900);
+ if(index===1){
+  for(let i=0;i<4;i++){
+   ctx.fillStyle=['#48396c','#9076d2','#ffc5d9','#d4bdff'][i];ctx.beginPath();
+   for(let j=0;j<=480;j++){
+    const a=j*tau/480,r=335-49*i+(31-4*i)*Math.cos(10*a+t*(i%2?1:-1)+i);
+    ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+   }
+   ctx.fill();
+  }
+  return;
+ }
+ if(index===2){
+  for(let x=-360;x<=360;x+=8)for(let y=-360;y<=360;y+=8){
+   const a=Math.atan2(y,x),r=Math.hypot(x,y),d=r-233-39*Math.sin(3*a+t)-19*Math.sin(5*a-t);
+   const w=Math.exp(-d*d/6100)*(.6+.4*Math.cos(d*.17+2*a-t));
+   if(w<.04||r<109)continue;
+   ctx.fillStyle=w>.81?'#f6eeff':'#b59aff';const s=7*Math.sqrt(w);ctx.fillRect(x-s/2,y-s/2,s,s);
+  }
+  return;
+ }
+ const glow=ctx.createRadialGradient(0,0,96,0,0,394);
+ glow.addColorStop(0,'#fe2c0200');glow.addColorStop(.43,'#fd33022c');glow.addColorStop(1,'#fe2c0200');ctx.fillStyle=glow;ctx.fillRect(-400,-400,800,800);
+ ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<148;i++){
+  const u=i/148,angle=u*tau+t*.18;
+  ctx.strokeStyle=i%11?'rgba(255,49,5,.32)':'rgba(255,180,115,.8)';ctx.lineWidth=i%11?1.3:1;
+  ctx.beginPath();ctx.ellipse(0,0,287+63*Math.sin(angle*3+t*.3),154+25*Math.cos(angle*2),angle,0,tau);ctx.stroke();
+ }
+ ctx.globalCompositeOperation='source-over';
+}
+const themes=['wawity','material','developer'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let last=0,transition;
+function frame(now){
+ if(reduced.matches)return;
+ if(now-last>40){draw(now/1000);last=now}
+ requestAnimationFrame(frame);
+}
+function change(next){
+ if(next===index)return;
+ const apply=()=>{
+  index=next;
+  const name=themes[next];
+  document.documentElement.dataset.theme=name;
+  $('shell').className='shell '+name;
+  draw(performance.now()/1000);
+ };
+ transition?.skipTransition();
+ if(document.startViewTransition&&!reduced.matches)transition=document.startViewTransition(apply);
+ else{
+  apply();
+  if(!reduced.matches)$('shell').animate([{transform:'translateX(5px)',filter:'contrast(1.7)'},{transform:'translateX(-3px)'},{transform:'none',filter:'none'}],{duration:270,easing:'steps(5)'});
+ }
+}
+draw(0);
+requestAnimationFrame(frame);
+reduced.addEventListener('change',()=>{if(!reduced.matches)requestAnimationFrame(frame)});
+setInterval(()=>{if(!reduced.matches)change((index+1)%themes.length)},5000);
+</script>
+</body></html>

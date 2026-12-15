@@ -1,0 +1,13 @@
+html:not(.theme-material):not(.theme-developer) .page > .pane-wrap .card {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+html:not(.theme-developer) .dither-canvas {
+  display: none;
+}
