@@ -1017,11 +1017,7 @@ impl ConfigGenerator {
         if p.security != "tls" {
             return Ok(Vec::new());
         }
-        let primary = if p.fingerprint.is_empty() {
-            "chrome".to_string()
-        } else {
-            p.fingerprint.clone()
-        };
+        let primary = Self::normalise_fingerprint(&p.fingerprint);
         let mut fps: Vec<String> = vec![primary.clone()];
         for cand in ["chrome", "firefox", "safari", "ios"] {
             if !fps.iter().any(|f| f == cand) {
@@ -1049,6 +1045,46 @@ impl ConfigGenerator {
         json!(["X25519MLKEM768", "X25519"])
     }
 
+    /// Map a panel's uTLS fingerprint onto one this sing-box build accepts.
+    ///
+    /// Panels ship vendor names (`hellofirefox_120`, `firefox_auto`, ...) that
+    /// a pinned sing-box does not know, and an unknown name is a *fatal*
+    /// config error there: one exotic server aborted startup with
+    /// `initialize outbound[0]: unknown uTLS fingerprint` and took the whole
+    /// tunnel down. Degrade to the family the name carries instead.
+    fn normalise_fingerprint(raw: &str) -> String {
+        const EXACT: [&str; 12] = [
+            "chrome",
+            "firefox",
+            "edge",
+            "safari",
+            "360",
+            "qq",
+            "ios",
+            "android",
+            "random",
+            "randomized",
+            "randomizedalpn",
+            "randomizednoalpn",
+        ];
+        let name = raw.trim().to_ascii_lowercase();
+        if name.is_empty() {
+            return "chrome".to_string();
+        }
+        if EXACT.contains(&name.as_str()) {
+            return name;
+        }
+        if name.contains("random") {
+            return "randomized".to_string();
+        }
+        for family in ["chrome", "firefox", "edge", "safari", "ios", "android", "360", "qq"] {
+            if name.contains(family) {
+                return family.to_string();
+            }
+        }
+        "chrome".to_string()
+    }
+
     fn build_tls_plain(&self, sni: &str, fp: &str, insecure: bool) -> Value {
         let insecure = self.effective_insecure(sni, insecure);
         if insecure {
@@ -1063,8 +1099,8 @@ impl ConfigGenerator {
             "server_name": sni,
             "insecure": insecure,
             "utls": {
-                "enabled": !fp.is_empty(),
-                "fingerprint": if fp.is_empty() { "chrome" } else { fp }
+                "enabled": !fp.trim().is_empty(),
+                "fingerprint": Self::normalise_fingerprint(fp)
             }
         });
 
@@ -1085,7 +1121,7 @@ impl ConfigGenerator {
             "server_name": sni,
             "utls": {
                 "enabled": true,
-                "fingerprint": if fp.is_empty() { "chrome" } else { fp }
+                "fingerprint": Self::normalise_fingerprint(fp)
             },
             "reality": {
                 "enabled": true,
@@ -1384,6 +1420,23 @@ mod tests {
         );
         assert!(gen.effective_insecure("212.41.8.138", false));
         assert!(gen.effective_insecure("2606:4700::1111", false));
+    }
+
+    // sing-box treats an uTLS fingerprint it does not recognize as a fatal
+    // config error, so one vendor name from a panel used to abort startup and
+    // take every server with it.
+    #[test]
+    fn unknown_utls_fingerprints_degrade_to_a_supported_family() {
+        assert_eq!(ConfigGenerator::normalise_fingerprint("hellofirefox_120"), "firefox");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("Firefox_Auto"), "firefox");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("chrome_120"), "chrome");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("safari_mobile"), "safari");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("random_auto"), "randomized");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("randomizedalpn"), "randomizedalpn");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("nonsense"), "chrome");
+        assert_eq!(ConfigGenerator::normalise_fingerprint("  "), "chrome");
+        // Supported names pass through untouched.
+        assert_eq!(ConfigGenerator::normalise_fingerprint("ios"), "ios");
     }
 
     #[test]

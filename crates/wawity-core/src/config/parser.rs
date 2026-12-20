@@ -294,6 +294,41 @@ fn parse_insecure_flag(q: &HashMap<String, String>) -> bool {
         .any(|k| q.get(*k).map(|v| v == "1" || v == "true").unwrap_or(false))
 }
 
+/// Resolve the TLS server name of a share link.
+///
+/// A *blank* `sni=` is not the same as a missing one. Panels that pin the leaf
+/// certificate instead of naming a host ship `security=tls&sni=` with nothing
+/// after the `=`. Keeping that empty string made sing-box verify the
+/// certificate against the bare server address, so every handshake died with
+/// `x509: cannot validate certificate for <ip> because it doesn't contain any
+/// IP SANs` while the same subscription worked in clients that pin or skip
+/// verification.
+///
+/// Falling back to `host=` and then to the server address restores the two
+/// paths that actually connect: a real hostname is used as SNI, and an IP name
+/// lands in `ConfigGenerator::effective_insecure`, which relaxes verification
+/// for endpoints whose certificates cannot match an IP by construction.
+fn sni_or_fallback(q: &HashMap<String, String>, server: &str) -> String {
+    ["sni", "peer", "serverName", "host"]
+        .iter()
+        .filter_map(|key| q.get(*key))
+        .find_map(|value| {
+            let trimmed = value.trim();
+            // `host=` occasionally carries a port; SNI must not.
+            let name = if trimmed.starts_with('[') {
+                trimmed
+            } else {
+                trimmed.split(':').next().unwrap_or(trimmed)
+            };
+            if name.is_empty() {
+                None
+            } else {
+                Some(name.to_string())
+            }
+        })
+        .unwrap_or_else(|| server.to_string())
+}
+
 fn parse_vless(raw: &str) -> Result<ProxyConfig, VpnError> {
     let url = Url::parse(raw)?;
 
@@ -311,7 +346,7 @@ fn parse_vless(raw: &str) -> Result<ProxyConfig, VpnError> {
 
     let network = q.get("type").cloned().unwrap_or_else(|| "tcp".into());
     let security = q.get("security").cloned().unwrap_or_else(|| "none".into());
-    let sni = q.get("sni").cloned().unwrap_or_else(|| server.clone());
+    let sni = sni_or_fallback(&q, &server);
     let fingerprint = q.get("fp").cloned().unwrap_or_else(|| "chrome".into());
     let public_key = q.get("pbk").cloned().unwrap_or_default();
     let short_id = q.get("sid").cloned().unwrap_or_default();
@@ -386,7 +421,20 @@ fn parse_vmess(raw: &str) -> Result<ProxyConfig, VpnError> {
     let tls_str = v.tls.as_deref().unwrap_or("none");
     let network = v.net.clone().unwrap_or_else(|| "tcp".into());
     let service_name = v.grpc_service_name.clone().unwrap_or_default();
-    let sni = v.sni.clone().unwrap_or_else(|| v.add.clone());
+    let sni = v
+        .sni
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| {
+            v.host
+                .as_deref()
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| v.add.clone());
     let host = v.host.clone().unwrap_or_else(|| v.add.clone());
     let header_type = v.header_type.clone().unwrap_or_default();
     let insecure = v
@@ -431,7 +479,7 @@ fn parse_trojan(raw: &str) -> Result<ProxyConfig, VpnError> {
     let port = url.port().unwrap_or(443);
     let q = query_map(&url);
 
-    let sni = q.get("sni").cloned().unwrap_or_else(|| server.clone());
+    let sni = sni_or_fallback(&q, &server);
     let fingerprint = q.get("fp").cloned().unwrap_or_else(|| "chrome".into());
     let network = q.get("type").cloned().unwrap_or_else(|| "tcp".into());
     let path = q.get("path").cloned().unwrap_or_else(|| "/".into());
@@ -552,7 +600,7 @@ fn parse_hysteria2(raw: &str) -> Result<ProxyConfig, VpnError> {
     let port = url.port().unwrap_or(443);
     let q = query_map(&url);
 
-    let sni = q.get("sni").cloned().unwrap_or_else(|| server.clone());
+    let sni = sni_or_fallback(&q, &server);
     let insecure = parse_insecure_flag(&q);
     let obfs = q.get("obfs").cloned().unwrap_or_default();
     let obfs_password = q.get("obfs-password").cloned().unwrap_or_default();
@@ -584,7 +632,7 @@ fn parse_tuic(raw: &str) -> Result<ProxyConfig, VpnError> {
     let port = url.port().unwrap_or(443);
     let q = query_map(&url);
 
-    let sni = q.get("sni").cloned().unwrap_or_else(|| server.clone());
+    let sni = sni_or_fallback(&q, &server);
     let congestion_control = q.get("congestion_control").cloned().unwrap_or_else(|| "bbr".into());
     let insecure = parse_insecure_flag(&q);
 
@@ -727,6 +775,53 @@ mod tests {
                 assert_eq!(p.header_type, "http");
                 assert!(p.tls);
             }
+            _ => panic!("wrong variant"),
+        }
+    }
+
+    // A panel that pins the leaf certificate ships `sni=` with nothing after
+    // the `=`. Keeping the empty string made sing-box verify against the bare
+    // IP and reject every handshake, so the name has to fall back instead.
+    #[test]
+    fn blank_sni_falls_back_to_host_then_server() {
+        let url = "vless://34718b9c-2020-4317-920c-dcf5af9cd614@135.126.2.17:52006?encryption=none&flow=xtls-rprx-vision&type=tcp&security=tls&sni=&fp=firefox&alpn=h2%2Chttp%2F1.1#EU";
+        match parse_vless(url).unwrap() {
+            ProxyConfig::Vless(p) => {
+                assert_eq!(p.sni, "135.126.2.17");
+                assert!(!p.insecure);
+            }
+            _ => panic!("wrong variant"),
+        }
+
+        // `host=` wins over the server address when the link carries one.
+        let url = "vless://uuid@1.2.3.4:443?security=tls&type=ws&sni=&host=cdn.example.com#CDN";
+        match parse_vless(url).unwrap() {
+            ProxyConfig::Vless(p) => assert_eq!(p.sni, "cdn.example.com"),
+            _ => panic!("wrong variant"),
+        }
+
+        // A host that carries a port must still yield a bare SNI name.
+        let url = "trojan://pw@1.2.3.4:443?sni=&host=cdn.example.com:8443#CDN";
+        match parse_trojan(url).unwrap() {
+            ProxyConfig::Trojan(p) => assert_eq!(p.sni, "cdn.example.com"),
+            _ => panic!("wrong variant"),
+        }
+
+        // An explicit sni is never overwritten.
+        let url = "hysteria2://pw@1.2.3.4:8443?sni=real.example.com&host=other.example.com#HY";
+        match parse_hysteria2(url).unwrap() {
+            ProxyConfig::Hysteria2(p) => assert_eq!(p.sni, "real.example.com"),
+            _ => panic!("wrong variant"),
+        }
+
+        // VMess ships the same blank string, just as JSON.
+        let blob = serde_json::json!({
+            "id": "uuid-1", "add": "1.2.3.4", "port": "443", "tls": "tls",
+            "net": "ws", "path": "/ws", "host": "cdn.example.com", "sni": ""
+        });
+        let raw = format!("vmess://{}", general_purpose::STANDARD.encode(blob.to_string()));
+        match parse_vmess(&raw).unwrap() {
+            ProxyConfig::Vmess(p) => assert_eq!(p.sni, "cdn.example.com"),
             _ => panic!("wrong variant"),
         }
     }
